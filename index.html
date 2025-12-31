@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MONGOTXIEVERSE — Mint</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at top, #1bff9c, #041d16);
+      color:#fff;
+      text-align:center;
+    }
+    .box{
+      max-width:420px;
+      margin:120px auto;
+      background:rgba(0,0,0,.5);
+      border:2px solid #ffe600;
+      border-radius:20px;
+      padding:30px;
+      box-shadow:0 0 40px rgba(0,0,0,.6);
+    }
+    h1{
+      margin-bottom:10px;
+    }
+    .price{
+      opacity:.9;
+      margin-bottom:25px;
+    }
+    input{
+      width:80px;
+      padding:10px;
+      font-size:18px;
+      text-align:center;
+      border-radius:10px;
+      border:none;
+    }
+    button{
+      margin-top:20px;
+      padding:14px 30px;
+      font-size:16px;
+      font-weight:bold;
+      border-radius:30px;
+      border:none;
+      cursor:pointer;
+      background:linear-gradient(45deg,#ff9800,#ffeb3b);
+      color:#000;
+    }
+    button:disabled{
+      opacity:.5;
+      cursor:not-allowed;
+    }
+    .status{
+      margin-top:20px;
+      min-height:20px;
+      font-size:14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+  <h1>🐒 MONGOTXIEVERSE</h1>
+  <div class="price">Mint price: <b>0.0001 MON</b> each</div>
+
+  <div>
+    Quantity<br><br>
+    <input id="qty" type="number" min="1" value="1">
+  </div>
+
+  <br>
+
+  <button id="connectBtn">Connect Wallet</button>
+  <button id="mintBtn" disabled>Mint</button>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+  const CONTRACT_ADDRESS = "0xD4a25127F7EDe1014417827Ad2C9C144649Bb2eE";
+  const PRICE_PER_NFT = 0.0001;
+
+  const ABI = [
+    "function mint(uint256 quantity) payable"
+  ];
+
+  let provider, signer, contract;
+
+  const connectBtn = document.getElementById("connectBtn");
+  const mintBtn = document.getElementById("mintBtn");
+  const statusEl = document.getElementById("status");
+
+  function setStatus(msg){
+    statusEl.innerText = msg;
+  }
+
+  async function connectWallet(){
+    if(!window.ethereum){
+      alert("MetaMask not found");
+      return;
+    }
+
+    provider = new ethers.BrowserProvider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    signer = await provider.getSigner();
+
+    const network = await provider.getNetwork();
+
+    // ⚠️ No forzamos chainId porque Monad puede cambiar
+    setStatus("Wallet connected");
+
+    contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+    mintBtn.disabled = false;
+  }
+
+  async function mint(){
+    try{
+      const qty = Number(document.getElementById("qty").value);
+      if(qty <= 0) return;
+
+      const totalPrice = (PRICE_PER_NFT * qty).toString();
+
+      setStatus("Minting…");
+
+      const tx = await contract.mint(qty, {
+        value: ethers.parseEther(totalPrice)
+      });
+
+      setStatus("Transaction sent…");
+      await tx.wait();
+
+      setStatus("✅ Mint successful!");
+    }catch(err){
+      console.error(err);
+      setStatus("❌ Mint failed");
+    }
+  }
+
+  connectBtn.onclick = connectWallet;
+  mintBtn.onclick = mint;
+</script>
+
+</body>
+</html>
